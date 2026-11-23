@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>PK texts</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#111);--fg:light-dark(#14202b,#eef2f5);--mute:light-dark(#5b6670,#9aa6b0);--line:light-dark(#dfe4e8,#2a3238);--go:#0b6b4f;--done:light-dark(#e7f3ee,#16322a)}
+*{box-sizing:border-box}body{margin:0;font:17px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--fg)}
+header{padding:18px 16px 8px}h1{font-size:24px;margin:0}p{margin:6px 0;color:var(--mute)}
+ul{list-style:none;margin:0;padding:0 12px 24px}li{border:1px solid var(--line);border-radius:14px;margin:10px 0;padding:12px 14px;display:flex;gap:12px;align-items:center}
+li.sent{background:var(--done)}.who{flex:1;min-width:0}.who b{font-size:19px}.msg{color:var(--mute);font-size:15px;overflow-wrap:anywhere}
+a.go{flex:none;display:inline-flex;align-items:center;justify-content:center;min-width:92px;min-height:52px;padding:0 16px;border-radius:12px;background:var(--go);color:#fff;font-weight:700;text-decoration:none;font-size:17px}
+li.sent a.go{background:transparent;color:var(--go);border:2px solid var(--go)}
+.bar{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line)}.count{font-weight:700;color:var(--fg)}
+.empty{padding:24px 16px}
+</style>
+</head>
+<body>
+<div class="bar"><header><h1 id="h">PK texts</h1><p id="sub">Tap a name. Messages opens with the text filled in. Tap Send, then come back for the next one.</p><p class="count" id="count"></p></header></div>
+<ul id="list"></ul>
+<script>
+(function(){
+  var raw=location.hash.slice(1), list=document.getElementById("list");
+  var dec=function(s){try{return decodeURIComponent(String(s).replace(/\+/g," "))}catch(e){return s}};
+  var parts=raw.split("~");
+  if(parts[0]!=="1"||!/^\d{4}-\d{2}-\d{2}$/.test(parts[1]||"")){list.innerHTML='<p class="empty">No PK list here. Scan the QR code on the Smart Scheduler PK texts tab.</p>';return}
+  var iso=parts[1], rows=parts.slice(2).map(function(x){var f=x.split("*");var ph=(f[1]||"").replace(/[^\d+]/g,"");if(/^\d{10}$/.test(ph))ph="+1"+ph;return {name:dec(f[0]||""),phone:ph,msg:dec(f[2]||"")}}).filter(function(r){return r.phone&&r.msg});
+  var d=new Date(iso+"T12:00:00Z"), DOW=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"], MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  document.getElementById("h").textContent="PK texts for "+DOW[d.getUTCDay()]+" "+MON[d.getUTCMonth()]+" "+d.getUTCDate();
+  var key="pk-sent-"+raw.length+"-"+iso, sent={};try{sent=JSON.parse(sessionStorage.getItem(key)||"{}")}catch(e){}
+  var count=function(){var n=Object.keys(sent).length;document.getElementById("count").textContent=n+" of "+rows.length+" opened"};
+  rows.forEach(function(r,i){
+    var li=document.createElement("li");if(sent[i])li.className="sent";
+    var who=document.createElement("div");who.className="who";
+    var b=document.createElement("b");b.textContent=r.name;var m=document.createElement("div");m.className="msg";m.textContent=r.msg;who.appendChild(b);who.appendChild(m);
+    var a=document.createElement("a");a.className="go";a.href="sms:"+r.phone+"?&body="+encodeURIComponent(r.msg);a.textContent=sent[i]?"Again":"Text";
+    a.addEventListener("click",function(){sent[i]=1;li.className="sent";a.textContent="Again";try{sessionStorage.setItem(key,JSON.stringify(sent))}catch(e){}count()});
+    li.appendChild(who);li.appendChild(a);list.appendChild(li);
+  });
+  count();
+})();
+</script>
+</body>
+</html>
