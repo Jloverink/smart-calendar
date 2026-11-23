@@ -26,7 +26,7 @@ li.sent a.go{background:transparent;color:var(--go);border:2px solid var(--go)}
   var raw=location.hash.slice(1), list=document.getElementById("list");
   var dec=function(s){try{return decodeURIComponent(String(s).replace(/\+/g," "))}catch(e){return s}};
   var parts=raw.split("~");
-  if(parts[0]!=="1"||!/^\d{4}-\d{2}-\d{2}$/.test(parts[1]||"")){list.innerHTML='<p class="empty">No PK list here. Scan the QR code on the Smart Scheduler PK texts tab.</p>';return}
+  if(parts[0]!=="1"||!/^\d{4}-\d{2}-\d{2}$/.test(parts[1]||"")){document.getElementById("sub").textContent="";list.innerHTML='<div class="empty"><p><b>No list loaded.</b></p><p>This page only fills in when you open it from the big QR code on the Smart Scheduler PK texts tab. Scan that code with the dispatch phone camera and tap the link; tomorrow\'s PKs show up here with a Text button for each pilot.</p></div>';return}
   var iso=parts[1], rows=parts.slice(2).map(function(x){var f=x.split("*");var ph=(f[1]||"").replace(/[^\d+]/g,"");if(/^\d{10}$/.test(ph))ph="+1"+ph;return {name:dec(f[0]||""),phone:ph,msg:dec(f[2]||"")}}).filter(function(r){return r.phone&&r.msg});
   var d=new Date(iso+"T12:00:00Z"), DOW=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"], MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
   document.getElementById("h").textContent="PK texts for "+DOW[d.getUTCDay()]+" "+MON[d.getUTCMonth()]+" "+d.getUTCDate();
