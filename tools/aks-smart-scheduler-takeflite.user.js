@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         AKS Smart Scheduler: Takeflite refresh
 // @namespace    aks-smart-scheduler
-// @version      1.0
+// @version      1.1
 // @description  Read only. Every hour (5am to 10pm Alaska), and whenever the Smart Scheduler's Refresh button is clicked, reads the next 40 days of flights, crews and dispatch notes, plus this and last month's flown legs, from the Takeflite Hub tab you are signed into, and saves them for the Smart Scheduler. Your Takeflite login never leaves this tab and nothing is written to Takeflite.
 // @match        https://hub.tflite.com/*
 // @run-at       document-start
@@ -100,7 +100,7 @@
     const from = add(today.slice(0, 7) + '-01', -1).slice(0, 7) + '-01';
     const spans = []; for(let s = from; s <= today; s = add(s, 10)) spans.push([s, add(s, 9) < today ? add(s, 9) : today]);
 
-    const qR = 'query A($s: String!, $e: String!) { overview(startDate: $s, endDate: $e) { flightNumber departTime arrivalTime type status reason description companyName origin{code} destination{code} aircraft { registrationNumber modelType crew { name position } } } }';
+    const qR = 'query A($s: String!, $e: String!) { overview(startDate: $s, endDate: $e) { flightNumber departTime arrivalTime type status reason description companyName origin{code} destination{code} aircraft { registrationNumber modelType crew { name position } } passengers { status } } }';
     const raDays = [];
     await pool(days, async (d, idx) => {
       const j = await gql(qR, d, d);
@@ -118,7 +118,8 @@
           const t = T[tail] = T[tail] || {m: clean(a.modelType), c: clean(f.companyName), crew: new Set(), legs: []};
           (a.crew || []).forEach(c => { if(c.name) t.crew.add(clean(c.name)); });
           t.legs.push([hm(f.departTime), hm(f.arrivalTime), (f.origin && f.origin.code) || '', (f.destination && f.destination.code) || '', clean(f.flightNumber).replace(/,/g, ' '), (f.type || '?')[0], f.status === 'Cancelled' ? 'X' : '',
-            (a.crew || []).filter(c => c.name).map(c => clean(c.name).replace(/[,\/]/g, ' ') + (/first|co-?pilot|sic/i.test(c.position || '') ? '*' : '')).join('/')].join(','));
+            (a.crew || []).filter(c => c.name).map(c => clean(c.name).replace(/[,\/]/g, ' ') + (/first|co-?pilot|sic/i.test(c.position || '') ? '*' : '')).join('/'),
+            (f.passengers || []).filter(p => !/cancel|void|inactive|delete|refund/i.test(p.status || '')).length].join(','));
         });
       });
       Object.entries(T).forEach(([tail, t]) => lines.push('T ' + [tail, t.m, t.c, [...t.crew].join('/'), t.legs.join(';')].join('~')));
